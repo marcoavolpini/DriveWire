@@ -25,35 +25,58 @@ constexpr char dashboardHtml[] = R"HTML(
       box-sizing: border-box;
       width: 100%;
       max-width: 42rem;
-      min-height: 100vh;
-      min-height: 100dvh;
       margin: 0 auto;
       padding: 0.75rem;
       display: grid;
-      grid-template-areas: "title" "current" "boost" "drive" "secondary";
-      grid-template-rows: auto auto auto 1fr auto;
+      grid-template-columns: minmax(0, 1fr);
       gap: 0.75rem;
     }
 
-    @media (min-width: 36rem) {
-      main {
-        grid-template-areas: "title" "current" "secondary" "boost" "drive";
-        grid-template-rows: auto auto auto auto 1fr;
-      }
-    }
-
     h1 {
-      grid-area: title;
       margin: 0;
       font-size: clamp(1.5rem, 6vw, 2rem);
     }
 
-    .current-panel {
-      grid-area: current;
+    .drive-controls, .telemetry {
+      min-width: 0;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 56rem) {
+      main {
+        max-width: 76rem;
+        padding: 1.5rem;
+        grid-template-columns: minmax(19rem, 4fr) minmax(0, 6fr);
+        align-items: start;
+        gap: 1rem 1.25rem;
+      }
+
+      h1 {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .telemetry-summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin: 0;
+    }
+
+    .telemetry-summary dt {
+      font-size: 0.85rem;
+      color: #465c66;
+    }
+
+    .telemetry-summary dd {
+      margin: 0.25rem 0 0;
+      font-size: clamp(1rem, 3.5vw, 1.5rem);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
     }
 
     .secondary-telemetry {
-      grid-area: secondary;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.5rem;
@@ -98,7 +121,6 @@ constexpr char dashboardHtml[] = R"HTML(
     }
 
     #boost {
-      grid-area: boost;
       min-height: 3rem;
       touch-action: manipulation;
     }
@@ -109,8 +131,9 @@ constexpr char dashboardHtml[] = R"HTML(
     }
 
     .drive-pad {
-      grid-area: drive;
       display: grid;
+      min-height: clamp(14rem, 43vh, 23rem);
+      min-height: clamp(14rem, 43dvh, 23rem);
       grid-template-areas:
         "forward-left forward forward-right"
         "left stop right"
@@ -152,32 +175,52 @@ constexpr char dashboardHtml[] = R"HTML(
 <body>
   <main>
     <h1>DriveWire</h1>
-    <section class="telemetry-panel current-panel" aria-label="Battery current telemetry">
-      <p class="telemetry-readout">Battery current <strong id="battery-current">—</strong></p>
-      <canvas class="telemetry-plot" id="current-plot" role="img" aria-label="Battery current in milliamps over the last 30 seconds"></canvas>
-    </section>
-    <button id="boost" type="button" aria-pressed="false" aria-keyshortcuts="B"><span id="boost-label">Boost off</span> <kbd>B</kbd></button>
+    <section class="drive-controls" aria-label="Drive controls">
+      <button id="boost" type="button" aria-pressed="false" aria-keyshortcuts="B"><span id="boost-label">Boost off</span> <kbd>B</kbd></button>
 
-    <div class="drive-pad">
-      <button type="button" style="grid-area: forward-left" data-route="/forward-left">Forward Left <kbd>Q</kbd></button>
-      <button type="button" style="grid-area: forward" data-route="/forward">Forward <kbd>W</kbd></button>
-      <button type="button" style="grid-area: forward-right" data-route="/forward-right">Forward Right <kbd>E</kbd></button>
-      <button type="button" style="grid-area: left" data-route="/pivot-left">Pivot Left <kbd>A</kbd></button>
-      <button type="button" style="grid-area: stop" id="stop">Stop <kbd>Space</kbd></button>
-      <button type="button" style="grid-area: right" data-route="/pivot-right">Pivot Right <kbd>D</kbd></button>
-      <button type="button" style="grid-area: reverse-left" data-route="/reverse-left">Reverse Left <kbd>Z</kbd></button>
-      <button type="button" style="grid-area: reverse" data-route="/reverse">Reverse <kbd>S</kbd></button>
-      <button type="button" style="grid-area: reverse-right" data-route="/reverse-right">Reverse Right <kbd>C</kbd></button>
-    </div>
-
-    <section class="secondary-telemetry" aria-label="Voltage and distance telemetry">
-      <div class="telemetry-panel">
-        <p class="telemetry-readout">Battery voltage <strong id="battery-voltage">—</strong></p>
-        <canvas class="telemetry-plot" id="voltage-plot" role="img" aria-label="Battery voltage in volts over the last 30 seconds"></canvas>
+      <div class="drive-pad">
+        <button type="button" style="grid-area: forward-left" data-route="/forward-left">Forward Left <kbd>Q</kbd></button>
+        <button type="button" style="grid-area: forward" data-route="/forward">Forward <kbd>W</kbd></button>
+        <button type="button" style="grid-area: forward-right" data-route="/forward-right">Forward Right <kbd>E</kbd></button>
+        <button type="button" style="grid-area: left" data-route="/pivot-left">Pivot Left <kbd>A</kbd></button>
+        <button type="button" style="grid-area: stop" id="stop">Stop <kbd>Space</kbd></button>
+        <button type="button" style="grid-area: right" data-route="/pivot-right">Pivot Right <kbd>D</kbd></button>
+        <button type="button" style="grid-area: reverse-left" data-route="/reverse-left">Reverse Left <kbd>Z</kbd></button>
+        <button type="button" style="grid-area: reverse" data-route="/reverse">Reverse <kbd>S</kbd></button>
+        <button type="button" style="grid-area: reverse-right" data-route="/reverse-right">Reverse Right <kbd>C</kbd></button>
       </div>
+    </section>
+
+    <section class="telemetry" aria-label="Live telemetry">
+      <dl class="telemetry-summary">
+        <div class="telemetry-panel">
+          <dt>Battery power</dt>
+          <dd id="battery-power">—</dd>
+        </div>
+        <div class="telemetry-panel">
+          <dt>Left motor</dt>
+          <dd id="left-motor-temp">—</dd>
+        </div>
+        <div class="telemetry-panel">
+          <dt>Right motor</dt>
+          <dd id="right-motor-temp">—</dd>
+        </div>
+      </dl>
+
       <div class="telemetry-panel">
-        <p class="telemetry-readout">Distance <strong id="distance">—</strong></p>
-        <canvas class="telemetry-plot" id="distance-plot" role="img" aria-label="Forward distance in centimeters over the last 30 seconds"></canvas>
+        <p class="telemetry-readout">Battery current <strong id="battery-current">—</strong></p>
+        <canvas class="telemetry-plot" id="current-plot" role="img" aria-label="Battery current in milliamps over the last 30 seconds"></canvas>
+      </div>
+
+      <div class="secondary-telemetry">
+        <div class="telemetry-panel">
+          <p class="telemetry-readout">Battery voltage <strong id="battery-voltage">—</strong></p>
+          <canvas class="telemetry-plot" id="voltage-plot" role="img" aria-label="Battery voltage in volts over the last 30 seconds"></canvas>
+        </div>
+        <div class="telemetry-panel">
+          <p class="telemetry-readout">Distance <strong id="distance">—</strong></p>
+          <canvas class="telemetry-plot" id="distance-plot" role="img" aria-label="Forward distance in centimeters over the last 30 seconds"></canvas>
+        </div>
       </div>
     </section>
   </main>
@@ -397,12 +440,41 @@ constexpr char dashboardHtml[] = R"HTML(
         bounds: readings => [0, Math.ceil(Math.max(25, ...readings) / 25) * 25]
       }
     ];
+    const batteryPower = document.getElementById('battery-power');
+    const motorTemperatures = [
+      { key: 'leftMotorTemp', readout: document.getElementById('left-motor-temp'), history: [] },
+      { key: 'rightMotorTemp', readout: document.getElementById('right-motor-temp'), history: [] }
+    ];
+    const temperatureWindowMs = 3000;
     const telemetryHistory = [];
     const plotWindowMs = 30000;
+
+    function updateSummary(telemetry, now) {
+      const powerMw = telemetry?.powerMw;
+      batteryPower.textContent = Number.isFinite(powerMw) ? `${(powerMw / 1000).toFixed(2)} W` : '—';
+
+      for (const { key, readout, history } of motorTemperatures) {
+        const temperature = telemetry?.[key];
+        if (!Number.isFinite(temperature)) {
+          history.length = 0;
+          readout.textContent = '—';
+          continue;
+        }
+
+        history.push({ time: now, value: temperature });
+        while (history[0].time < now - temperatureWindowMs) {
+          history.shift();
+        }
+
+        const total = history.reduce((sum, sample) => sum + sample.value, 0);
+        readout.textContent = `${(total / history.length).toFixed(1)} °C`;
+      }
+    }
 
     function recordTelemetry(telemetry) {
       const now = performance.now();
       const sample = { time: now };
+      updateSummary(telemetry, now);
 
       for (const { key, readout, unit, scale = 1, decimals = 2 } of telemetryPlots) {
         const value = telemetry?.[key];

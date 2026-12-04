@@ -43,20 +43,6 @@ constexpr char dashboardHtml[] = R"HTML(
       gap: 0.75rem;
     }
 
-    @media (min-width: 56rem) {
-      main {
-        max-width: 76rem;
-        padding: 1.5rem;
-        grid-template-columns: minmax(19rem, 4fr) minmax(0, 6fr);
-        align-items: start;
-        gap: 1rem 1.25rem;
-      }
-
-      h1 {
-        grid-column: 1 / -1;
-      }
-    }
-
     .telemetry-summary {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -107,10 +93,31 @@ constexpr char dashboardHtml[] = R"HTML(
       width: 100%;
       height: clamp(6rem, 19vh, 10rem);
       margin-top: 0.375rem;
+      font-size: 11px;
     }
 
     .secondary-telemetry .telemetry-plot {
       height: clamp(4.5rem, 12vh, 6rem);
+    }
+
+    #pwm-plot {
+      height: clamp(4rem, 12vh, 5.5rem);
+      font-size: 11px;
+    }
+
+    .pwm-values {
+      display: flex;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pwm-left {
+      color: #305ca8;
+    }
+
+    .pwm-right {
+      color: #a14c55;
     }
 
     button {
@@ -152,6 +159,82 @@ constexpr char dashboardHtml[] = R"HTML(
       color: white;
     }
 
+    @media (min-width: 56rem) {
+      main {
+        max-width: 84rem;
+        padding: clamp(1rem, 2vw, 1.75rem);
+        grid-template-columns: minmax(19rem, 4fr) minmax(0, 6fr);
+        gap: 1rem 1.25rem;
+      }
+
+      h1 {
+        grid-column: 1 / -1;
+        font-size: clamp(2rem, 3vw, 2.75rem);
+      }
+
+      .drive-controls {
+        grid-template-rows: auto 1fr auto;
+      }
+
+      .telemetry {
+        align-content: start;
+      }
+
+      .drive-controls button {
+        font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+      }
+
+      .telemetry-panel {
+        padding: 0.625rem 0.875rem;
+      }
+
+      .telemetry-summary dt {
+        font-size: 0.95rem;
+      }
+
+      .telemetry-summary dd {
+        font-size: clamp(1.6rem, 2.1vw, 2rem);
+      }
+
+      .telemetry-readout {
+        font-size: 1.1rem;
+      }
+
+      .telemetry-plot {
+        font-size: 13px;
+      }
+    }
+
+    @media (min-width: 56rem) and (min-height: 36rem) {
+      .drive-pad {
+        min-height: clamp(14rem, 50vh, 26rem);
+      }
+
+      .telemetry-plot {
+        height: clamp(8rem, 27vh, 16rem);
+      }
+
+      .secondary-telemetry .telemetry-plot {
+        height: clamp(5rem, 15vh, 9rem);
+      }
+    }
+
+    @media (min-width: 56rem) and (max-height: 36rem) {
+      .drive-controls {
+        align-self: start;
+        grid-template-rows: auto auto auto;
+      }
+
+      .drive-controls button {
+        padding: 0.35rem;
+        font-size: 1rem;
+      }
+
+      .drive-pad {
+        min-height: clamp(12rem, 40vh, 14rem);
+      }
+    }
+
     .drive-pad kbd, #boost kbd {
       display: none;
     }
@@ -188,6 +271,18 @@ constexpr char dashboardHtml[] = R"HTML(
         <button type="button" style="grid-area: reverse-left" data-route="/reverse-left">Reverse Left <kbd>Z</kbd></button>
         <button type="button" style="grid-area: reverse" data-route="/reverse">Reverse <kbd>S</kbd></button>
         <button type="button" style="grid-area: reverse-right" data-route="/reverse-right">Reverse Right <kbd>C</kbd></button>
+      </div>
+
+      <div class="telemetry-panel">
+        <div class="telemetry-readout">
+          <span>Motor drive PWM</span>
+          <span id="pwm-braking" hidden>Braking</span>
+          <span class="pwm-values">
+            <span class="pwm-left">L <strong id="left-pwm">—</strong></span>
+            <span class="pwm-right">R <strong id="right-pwm">—</strong></span>
+          </span>
+        </div>
+        <canvas class="telemetry-plot" id="pwm-plot" role="img" aria-label="Left and right motor drive PWM over the last 30 seconds"></canvas>
       </div>
     </section>
 
@@ -438,8 +533,18 @@ constexpr char dashboardHtml[] = R"HTML(
         decimals: 1,
         color: '#8a4e12',
         bounds: readings => [0, Math.ceil(Math.max(25, ...readings) / 25) * 25]
+      },
+      {
+        canvas: document.getElementById('pwm-plot'),
+        bounds: () => [-255, 255],
+        step: true,
+        traces: [
+          { key: 'leftPwm', readout: document.getElementById('left-pwm'), decimals: 0, color: '#305ca8' },
+          { key: 'rightPwm', readout: document.getElementById('right-pwm'), decimals: 0, color: '#a14c55', dashed: true }
+        ]
       }
     ];
+    const pwmBraking = document.getElementById('pwm-braking');
     const batteryPower = document.getElementById('battery-power');
     const motorTemperatures = [
       { key: 'leftMotorTemp', readout: document.getElementById('left-motor-temp'), history: [] },
@@ -475,12 +580,16 @@ constexpr char dashboardHtml[] = R"HTML(
       const now = performance.now();
       const sample = { time: now };
       updateSummary(telemetry, now);
+      pwmBraking.hidden = telemetry?.brake !== true && telemetry?.brake !== 1;
 
-      for (const { key, readout, unit, scale = 1, decimals = 2 } of telemetryPlots) {
-        const value = telemetry?.[key];
-        const displayValue = Number.isFinite(value) ? value * scale : null;
-        sample[key] = displayValue;
-        readout.textContent = displayValue === null ? '—' : `${displayValue.toFixed(decimals)} ${unit}`;
+      for (const plot of telemetryPlots) {
+        const suffix = plot.unit ? ` ${plot.unit}` : '';
+        for (const { key, readout, scale = 1, decimals = 2 } of plot.traces ?? [plot]) {
+          const value = telemetry?.[key];
+          const displayValue = Number.isFinite(value) ? value * scale : null;
+          sample[key] = displayValue;
+          readout.textContent = displayValue === null ? '—' : `${displayValue.toFixed(decimals)}${suffix}`;
+        }
       }
 
       telemetryHistory.push(sample);
@@ -492,7 +601,7 @@ constexpr char dashboardHtml[] = R"HTML(
     }
 
     function drawTelemetryPlot(plot, now) {
-      const { canvas, key, unit, color, bounds } = plot;
+      const { canvas, key, unit, bounds, step = false, traces = [plot] } = plot;
       const plotContext = canvas.getContext('2d');
       if (!plotContext) return;
 
@@ -506,21 +615,23 @@ constexpr char dashboardHtml[] = R"HTML(
         canvas.height = pixelHeight;
       }
 
-      const left = 50;
+      const axisFontSize = Number.parseFloat(getComputedStyle(canvas).fontSize);
+      const left = Math.ceil(axisFontSize * 50 / 11);
       const right = width - 10;
-      const top = 9;
-      const bottom = height - 21;
+      const top = Math.ceil(axisFontSize / 2) + 3;
+      const bottom = height - axisFontSize - 10;
+      const timeLabelY = bottom + axisFontSize + 2;
       if (right <= left || bottom <= top) return;
 
       const oldestTime = now - plotWindowMs;
-      const readings = telemetryHistory.map(sample => sample[key]).filter(Number.isFinite);
+      const readings = key ? telemetryHistory.map(sample => sample[key]).filter(Number.isFinite) : [];
       const [min, max] = bounds(readings);
       const xAt = time => left + (time - oldestTime) / plotWindowMs * (right - left);
       const yAt = value => bottom - (value - min) / (max - min) * (bottom - top);
 
       plotContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       plotContext.clearRect(0, 0, width, height);
-      plotContext.font = '11px system-ui, sans-serif';
+      plotContext.font = `${axisFontSize}px system-ui, sans-serif`;
       plotContext.fillStyle = '#465c66';
       plotContext.strokeStyle = '#d5e0e4';
       plotContext.lineWidth = 1;
@@ -532,23 +643,29 @@ constexpr char dashboardHtml[] = R"HTML(
         const y = yAt(value);
         plotContext.moveTo(left, y);
         plotContext.lineTo(right, y);
-        plotContext.fillText(`${value} ${unit}`, left - 5, y);
+        plotContext.fillText(unit ? `${value} ${unit}` : String(value), left - 5, y);
       }
       plotContext.stroke();
 
       plotContext.textAlign = 'left';
-      plotContext.fillText('−30 s', left, bottom + 13);
+      plotContext.fillText('−30 s', left, timeLabelY);
       if (right - left >= 120) {
         plotContext.textAlign = 'center';
-        plotContext.fillText('−15 s', (left + right) / 2, bottom + 13);
+        plotContext.fillText('−15 s', (left + right) / 2, timeLabelY);
       }
       plotContext.textAlign = 'right';
-      plotContext.fillText('Now', right, bottom + 13);
+      plotContext.fillText('Now', right, timeLabelY);
 
+      for (const trace of traces) drawTelemetryTrace(plotContext, trace, xAt, yAt, step);
+    }
+
+    function drawTelemetryTrace(plotContext, { key, color, dashed }, xAt, yAt, step) {
       plotContext.strokeStyle = color;
       plotContext.lineWidth = 2;
+      if (dashed) plotContext.setLineDash([4, 3]);
       plotContext.beginPath();
       let previousTime = null;
+      let previousY;
 
       for (const sample of telemetryHistory) {
         const value = sample[key];
@@ -562,15 +679,18 @@ constexpr char dashboardHtml[] = R"HTML(
         if (previousTime === null || sample.time - previousTime > 1000) {
           plotContext.moveTo(x, y);
         } else {
+          if (step) plotContext.lineTo(x, previousY);
           plotContext.lineTo(x, y);
         }
         previousTime = sample.time;
+        previousY = y;
       }
 
       plotContext.stroke();
+      if (dashed) plotContext.setLineDash([]);
 
       const latestSample = telemetryHistory[telemetryHistory.length - 1];
-      if (latestSample[key] !== null) {
+      if (!step && latestSample[key] !== null) {
         plotContext.fillStyle = color;
         plotContext.beginPath();
         plotContext.arc(xAt(latestSample.time), yAt(latestSample[key]), 3, 0, Math.PI * 2);

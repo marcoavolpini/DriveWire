@@ -300,9 +300,13 @@ void motorTask(void* parameter) {
             }
             if (!command.brake && !faultState.faultActive) {
               drive(*motorState, command.leftPwm, command.rightPwm);
+              updateWebPWM(command);
             }
             else {
               brakeMotors(*motorState);
+              MotorCommand brakeCmd;
+              brakeCmd.brake = true;
+              updateWebPWM(brakeCmd);
             }
             if (faultState.faultActive || !sensorData.thermOnline || !command.boost) {
               boost(motorData, faultState, false);
@@ -314,6 +318,10 @@ void motorTask(void* parameter) {
         } else {
             coastMotors(*motorState);
             boost(motorData, faultState, false);
+            MotorCommand coastCmd;
+            coastCmd.leftPwm = 0;
+            coastCmd.rightPwm = 0;
+            updateWebPWM(coastCmd);
         }
     }
 }

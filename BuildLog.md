@@ -441,3 +441,15 @@ Got the first Boost toggle talking to the firmware. It changes color when the ES
 
 Tracked down two bugs along the way. The fault task was looping so fast that the watchdog reset the ESP32 even with boost off. A 100 ms delay fixed the busy loop. The Boost button also needed its HTTP route registered before the board could accept the request.
 
+# December 4
+
+Got a lot of the dashboard done today. The ESP32 now serves live telemetry to the browser, which draws rolling 30-second plots for battery current, voltage, and distance in centimeters. Battery power gets a live readout in watts, and the two motor temperature readings use a short moving average so they’re easier to read.
+
+Added keyboard driving with WASD and diagonal shortcuts, Space to stop, and B to toggle Boost. The laptop layout puts the controls beside the plots for the demo, while the phone layout puts the touch controls up top. I also added a small PWM plot under the drive pad. It shows the slight left/right trim when driving straight and the two motors going in opposite directions during a pivot.
+
+Here’s the “finished” laptop dashboard for now. I might still add a couple of status readouts for Boost and fault monitoring.
+
+<p align="center">
+  <img src="Images/FinishedDashboardLaptop.png" width="960" alt="DriveWire laptop dashboard with Boost armed, forward-right active, and live motor PWM, battery, distance, and temperature telemetry">
+</p>
+

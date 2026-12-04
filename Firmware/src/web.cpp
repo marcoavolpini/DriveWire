@@ -24,6 +24,8 @@ static QueueHandle_t webBoostQueue = nullptr;
 
 // a state to handoff telemetry to web dashboard
 static DriveWireState latestTelemetry;
+// and for pwm signals
+static MotorCommand latestPWM;
 
 void handleRoot() {
     server.send(200, "text/html", dashboardHtml);
@@ -141,6 +143,11 @@ void handleTelemetry() {
     String LMotorTempJson = "null";
     String RMotorTempJson = "null";
 
+    String leftMotorPwm = "null";
+    String rightMotorPwm = "null";
+    String braking = "false";
+
+
     if (latestTelemetry.ina219Online) {
         currentJson = String(latestTelemetry.currentMa, 2);
         voltageJson = String(latestTelemetry.batteryVoltageV, 2);
@@ -153,6 +160,11 @@ void handleTelemetry() {
         LMotorTempJson = String(latestTelemetry.leftMotorTemp);
         RMotorTempJson = String(latestTelemetry.rightMotorTemp);
     }
+
+    braking = String(latestPWM.brake);
+    leftMotorPwm = String(latestPWM.leftPwm);
+    rightMotorPwm = String(latestPWM.rightPwm);
+
 
     String body = "{\"currentMa\":";
     body += currentJson;
@@ -171,6 +183,13 @@ void handleTelemetry() {
 
     body += ",\"rightMotorTemp\":";
     body += RMotorTempJson;
+
+    body += ",\"leftPwm\":";
+    body += leftMotorPwm;
+    body += ",\"rightPwm\":";
+    body += rightMotorPwm;
+    body += ",\"brake\":";
+    body += braking;
 
     body += "}";
 
@@ -278,4 +297,9 @@ void handle_web() {
 
 void updateWebTelemetry(const DriveWireState& sample) {
     latestTelemetry = sample;
+}
+
+void updateWebPWM(const MotorCommand& sample) {
+    latestPWM = sample;
+
 }

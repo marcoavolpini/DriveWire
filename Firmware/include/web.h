@@ -10,3 +10,5 @@
 void setup_wifi(DriveWireState* state, QueueHandle_t motorCommandQueue, QueueHandle_t boostQueue);
 
 void handle_web();
+
+void updateWebTelemetry(const DriveWireState& sample);

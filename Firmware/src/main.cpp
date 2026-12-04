@@ -163,6 +163,10 @@ void loop() {
     Serial.print(receivedState.leftMotorTemp);
     Serial.print(",");
     Serial.println(receivedState.rightMotorTemp);
+
+
+    // hands off data to web dashboard
+    updateWebTelemetry(receivedState);
     
     
     

@@ -18,6 +18,7 @@ struct DriveWireState {
     float powerMw = 0.0f;
 
     uint16_t distanceMm = 0;
+    bool distanceValid = false;
 
     // hardware status
     bool ina219Online = false;

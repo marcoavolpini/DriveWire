@@ -125,6 +125,7 @@ bool refreshElectricalTelemetry(DriveWireState& state) {
 
 // distance ToF telemetry
 bool refreshDistanceTelemetry(DriveWireState& state) {
+    state.distanceValid = false;
     
     if (!state.tofOnline) { // stops from calling it if disconnected
     return false;
@@ -143,6 +144,7 @@ bool refreshDistanceTelemetry(DriveWireState& state) {
     }
 
     if (measure.RangeStatus == 0) { 
+        state.distanceValid = true;
         distance = measure.RangeMilliMeter;
         state.distanceMm = distance;
 

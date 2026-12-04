@@ -22,6 +22,8 @@ WebServer server(80);
 static QueueHandle_t webMotorQueue = nullptr;
 static QueueHandle_t webBoostQueue = nullptr;
 
+// a state to handoff telemetry to web dashboard
+static DriveWireState latestTelemetry;
 
 void handleRoot() {
     server.send(200, "text/html", dashboardHtml);
@@ -126,6 +128,55 @@ void handleBoost() {
     server.send(200, "text/plain", "OK");
 }
 
+
+
+// automatically handle telemetry
+void handleTelemetry() {
+    String currentJson = "null";
+    String voltageJson = "null";
+    String powerJson = "null";
+
+    String distanceJson = "null";
+
+    String LMotorTempJson = "null";
+    String RMotorTempJson = "null";
+
+    if (latestTelemetry.ina219Online) {
+        currentJson = String(latestTelemetry.currentMa, 2);
+        voltageJson = String(latestTelemetry.batteryVoltageV, 2);
+        powerJson = String(latestTelemetry.powerMw, 2);
+    }
+    if (latestTelemetry.tofOnline && latestTelemetry.distanceValid) {
+        distanceJson = String(latestTelemetry.distanceMm);
+    }
+    if (latestTelemetry.thermOnline) {
+        LMotorTempJson = String(latestTelemetry.leftMotorTemp);
+        RMotorTempJson = String(latestTelemetry.rightMotorTemp);
+    }
+
+    String body = "{\"currentMa\":";
+    body += currentJson;
+
+    body += ",\"batteryVoltageV\":";
+    body += voltageJson;
+
+    body += ",\"powerMw\":";
+    body += powerJson;
+
+    body += ",\"distanceMm\":";
+    body += distanceJson;
+
+    body += ",\"leftMotorTemp\":";
+    body += LMotorTempJson;
+
+    body += ",\"rightMotorTemp\":";
+    body += RMotorTempJson;
+
+    body += "}";
+
+    server.send(200, "application/json", body);
+}
+
 void handleNotFound() {
     String message = "File not found\n\n";
 
@@ -214,10 +265,17 @@ void setup_wifi(DriveWireState* state, QueueHandle_t motorComQueue, QueueHandle_
     server.on("/reverse-left", HTTP_POST, handleReverseLeft);
     server.on("/reverse-right", HTTP_POST, handleReverseRight);
 
+    // handling telemetry
+    server.on("/telemetry", HTTP_GET, handleTelemetry);
+
     server.begin();
 }
 
 
 void handle_web() {
     server.handleClient();
+}
+
+void updateWebTelemetry(const DriveWireState& sample) {
+    latestTelemetry = sample;
 }

@@ -30,13 +30,64 @@ constexpr char dashboardHtml[] = R"HTML(
       margin: 0 auto;
       padding: 0.75rem;
       display: grid;
-      grid-template-rows: auto auto 1fr;
+      grid-template-areas: "title" "current" "boost" "drive" "secondary";
+      grid-template-rows: auto auto auto 1fr auto;
       gap: 0.75rem;
     }
 
+    @media (min-width: 36rem) {
+      main {
+        grid-template-areas: "title" "current" "secondary" "boost" "drive";
+        grid-template-rows: auto auto auto auto 1fr;
+      }
+    }
+
     h1 {
+      grid-area: title;
       margin: 0;
       font-size: clamp(1.5rem, 6vw, 2rem);
+    }
+
+    .current-panel {
+      grid-area: current;
+    }
+
+    .secondary-telemetry {
+      grid-area: secondary;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .telemetry-panel {
+      min-width: 0;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #dce4e7;
+      border-radius: 0.5rem;
+      background: #f6f9fa;
+    }
+
+    .telemetry-readout {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.125rem 0.5rem;
+      margin: 0;
+    }
+
+    .telemetry-readout strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-plot {
+      display: block;
+      width: 100%;
+      height: clamp(6rem, 19vh, 10rem);
+      margin-top: 0.375rem;
+    }
+
+    .secondary-telemetry .telemetry-plot {
+      height: clamp(4.5rem, 12vh, 6rem);
     }
 
     button {
@@ -47,6 +98,7 @@ constexpr char dashboardHtml[] = R"HTML(
     }
 
     #boost {
+      grid-area: boost;
       min-height: 3rem;
       touch-action: manipulation;
     }
@@ -57,6 +109,7 @@ constexpr char dashboardHtml[] = R"HTML(
     }
 
     .drive-pad {
+      grid-area: drive;
       display: grid;
       grid-template-areas:
         "forward-left forward forward-right"
@@ -70,49 +123,96 @@ constexpr char dashboardHtml[] = R"HTML(
     .drive-pad button {
       touch-action: none;
     }
+
+    .drive-pad button[data-active] {
+      background: #087b75;
+      color: white;
+    }
+
+    .drive-pad kbd, #boost kbd {
+      display: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .drive-pad kbd {
+        display: block;
+        margin-top: 0.25em;
+        font-size: 0.75em;
+      }
+
+      #boost kbd {
+        display: inline;
+        margin-left: 0.5em;
+        font-size: 0.75em;
+      }
+    }
   </style>
 </head>
 
 <body>
   <main>
     <h1>DriveWire</h1>
-    <button id="boost" type="button" aria-pressed="false">Boost off</button>
+    <section class="telemetry-panel current-panel" aria-label="Battery current telemetry">
+      <p class="telemetry-readout">Battery current <strong id="battery-current">—</strong></p>
+      <canvas class="telemetry-plot" id="current-plot" role="img" aria-label="Battery current in milliamps over the last 30 seconds"></canvas>
+    </section>
+    <button id="boost" type="button" aria-pressed="false" aria-keyshortcuts="B"><span id="boost-label">Boost off</span> <kbd>B</kbd></button>
 
     <div class="drive-pad">
-      <button type="button" style="grid-area: forward-left" data-route="/forward-left">Forward Left</button>
-      <button type="button" style="grid-area: forward" data-route="/forward">Forward</button>
-      <button type="button" style="grid-area: forward-right" data-route="/forward-right">Forward Right</button>
-      <button type="button" style="grid-area: left" data-route="/pivot-left">Pivot Left</button>
-      <button type="button" style="grid-area: stop" id="stop">Stop</button>
-      <button type="button" style="grid-area: right" data-route="/pivot-right">Pivot Right</button>
-      <button type="button" style="grid-area: reverse-left" data-route="/reverse-left">Reverse Left</button>
-      <button type="button" style="grid-area: reverse" data-route="/reverse">Reverse</button>
-      <button type="button" style="grid-area: reverse-right" data-route="/reverse-right">Reverse Right</button>
+      <button type="button" style="grid-area: forward-left" data-route="/forward-left">Forward Left <kbd>Q</kbd></button>
+      <button type="button" style="grid-area: forward" data-route="/forward">Forward <kbd>W</kbd></button>
+      <button type="button" style="grid-area: forward-right" data-route="/forward-right">Forward Right <kbd>E</kbd></button>
+      <button type="button" style="grid-area: left" data-route="/pivot-left">Pivot Left <kbd>A</kbd></button>
+      <button type="button" style="grid-area: stop" id="stop">Stop <kbd>Space</kbd></button>
+      <button type="button" style="grid-area: right" data-route="/pivot-right">Pivot Right <kbd>D</kbd></button>
+      <button type="button" style="grid-area: reverse-left" data-route="/reverse-left">Reverse Left <kbd>Z</kbd></button>
+      <button type="button" style="grid-area: reverse" data-route="/reverse">Reverse <kbd>S</kbd></button>
+      <button type="button" style="grid-area: reverse-right" data-route="/reverse-right">Reverse Right <kbd>C</kbd></button>
     </div>
+
+    <section class="secondary-telemetry" aria-label="Voltage and distance telemetry">
+      <div class="telemetry-panel">
+        <p class="telemetry-readout">Battery voltage <strong id="battery-voltage">—</strong></p>
+        <canvas class="telemetry-plot" id="voltage-plot" role="img" aria-label="Battery voltage in volts over the last 30 seconds"></canvas>
+      </div>
+      <div class="telemetry-panel">
+        <p class="telemetry-readout">Distance <strong id="distance">—</strong></p>
+        <canvas class="telemetry-plot" id="distance-plot" role="img" aria-label="Forward distance in centimeters over the last 30 seconds"></canvas>
+      </div>
+    </section>
   </main>
 
   <script>
+    const driveButtons = document.querySelectorAll('[data-route]');
+    const heldKeys = new Set();
+    const diagonalRoutes = {
+      KeyQ: '/forward-left',
+      KeyE: '/forward-right',
+      KeyZ: '/reverse-left',
+      KeyC: '/reverse-right'
+    };
+    const directionKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', ...Object.keys(diagonalRoutes)]);
+
     let activePointer = null;
+    let activeRoute = null;
     let repeatTimer = null;
     let pendingDrive = null;
     let stopping = false;
 
-    function sendDrive(route) {
-      if (pendingDrive) return;
+    function sendDrive() {
+      if (activeRoute === null || pendingDrive || stopping) return;
 
-      pendingDrive = fetch(route, { method: 'POST' })
+      pendingDrive = fetch(activeRoute, { method: 'POST' })
         .catch(error => console.error(error))
         .finally(() => {
           pendingDrive = null;
         });
     }
 
-    async function stopDriving() {
+    async function sendStop() {
       if (stopping) return;
 
       stopping = true;
-      activePointer = null;
-      clearInterval(repeatTimer);
 
       try {
         await pendingDrive;
@@ -121,23 +221,48 @@ constexpr char dashboardHtml[] = R"HTML(
         console.error(error);
       } finally {
         stopping = false;
+        sendDrive();
       }
+    }
+
+    function setDriveRoute(route) {
+      if (activeRoute === route) return;
+
+      activeRoute = route;
+      for (const button of driveButtons) {
+        button.toggleAttribute('data-active', button.dataset.route === route);
+      }
+
+      if (route === null) {
+        clearInterval(repeatTimer);
+        repeatTimer = null;
+        sendStop();
+      } else {
+        sendDrive();
+        if (repeatTimer === null) repeatTimer = setInterval(sendDrive, 100);
+      }
+    }
+
+    function stopDriving() {
+      activePointer = null;
+      heldKeys.clear();
+      if (activeRoute === null) sendStop();
+      else setDriveRoute(null);
     }
 
     function releaseDirection(event) {
       if (event.pointerId === activePointer) stopDriving();
     }
 
-    for (const button of document.querySelectorAll('[data-route]')) {
+    for (const button of driveButtons) {
       const route = button.dataset.route;
 
       button.addEventListener('pointerdown', event => {
-        if (activePointer !== null || stopping || event.button !== 0) return;
+        if (activePointer !== null || heldKeys.size || event.button !== 0) return;
 
         button.setPointerCapture(event.pointerId);
         activePointer = event.pointerId;
-        sendDrive(route);
-        repeatTimer = setInterval(() => sendDrive(route), 100);
+        setDriveRoute(route);
       });
 
       button.addEventListener('pointerup', releaseDirection);
@@ -145,13 +270,65 @@ constexpr char dashboardHtml[] = R"HTML(
       button.addEventListener('lostpointercapture', releaseDirection);
     }
 
+    function keyboardRoute() {
+      let diagonal = null;
+      for (const key of heldKeys) {
+        if (diagonalRoutes[key]) diagonal = diagonalRoutes[key];
+      }
+      if (diagonal) return diagonal;
+
+      const forward = Number(heldKeys.has('KeyW')) - Number(heldKeys.has('KeyS'));
+      const right = Number(heldKeys.has('KeyD')) - Number(heldKeys.has('KeyA'));
+
+      if (forward === 0 && right === 0) return null;
+
+      const turn = right > 0 ? 'right' : 'left';
+      if (forward === 0) return `/pivot-${turn}`;
+
+      const direction = forward > 0 ? 'forward' : 'reverse';
+      return right === 0 ? `/${direction}` : `/${direction}-${turn}`;
+    }
+
+    window.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+      if (event.code === 'KeyB') {
+        event.preventDefault();
+        if (!event.repeat) toggleBoost();
+        return;
+      }
+
+      if (event.code === 'Space') {
+        event.preventDefault();
+        if (!event.repeat) stopDriving();
+        return;
+      }
+
+      if (!directionKeys.has(event.code) || activePointer !== null) return;
+
+      event.preventDefault();
+      if (event.repeat) return;
+
+      heldKeys.add(event.code);
+      setDriveRoute(keyboardRoute());
+    });
+
+    window.addEventListener('keyup', event => {
+      if (heldKeys.delete(event.code)) setDriveRoute(keyboardRoute());
+    });
+
     document.getElementById('stop').addEventListener('click', stopDriving);
 
     window.addEventListener('blur', () => {
-      if (activePointer !== null) stopDriving();
+      if (activePointer !== null || heldKeys.size) stopDriving();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && (activePointer !== null || heldKeys.size)) stopDriving();
     });
 
     const boostButton = document.getElementById('boost');
+    const boostLabel = document.getElementById('boost-label');
 
     async function toggleBoost() {
       if (boostButton.disabled) return;
@@ -169,9 +346,9 @@ constexpr char dashboardHtml[] = R"HTML(
         }
 
         boostButton.setAttribute('aria-pressed', String(enabled));
-        boostButton.textContent = enabled ? 'Boost armed' : 'Boost off';
+        boostLabel.textContent = enabled ? 'Boost armed' : 'Boost off';
       } catch (error) {
-        boostButton.textContent = 'Boost request failed';
+        boostLabel.textContent = 'Boost request failed';
         console.error(error);
       } finally {
         boostButton.disabled = false;
@@ -185,6 +362,175 @@ constexpr char dashboardHtml[] = R"HTML(
     boostButton.addEventListener('click', event => {
       if (event.detail === 0) toggleBoost();
     });
+
+    const telemetryPlots = [
+      {
+        key: 'currentMa',
+        readout: document.getElementById('battery-current'),
+        canvas: document.getElementById('current-plot'),
+        unit: 'mA',
+        color: '#087b75',
+        bounds: readings => [
+          Math.floor(Math.min(0, ...readings) / 50) * 50,
+          Math.ceil(Math.max(50, ...readings) / 50) * 50
+        ]
+      },
+      {
+        key: 'batteryVoltageV',
+        readout: document.getElementById('battery-voltage'),
+        canvas: document.getElementById('voltage-plot'),
+        unit: 'V',
+        color: '#305ca8',
+        bounds: readings => readings.length ? [
+          Math.floor((Math.min(...readings) - 0.1) * 2) / 2,
+          Math.ceil((Math.max(...readings) + 0.1) * 2) / 2
+        ] : [0, 1]
+      },
+      {
+        key: 'distanceMm',
+        readout: document.getElementById('distance'),
+        canvas: document.getElementById('distance-plot'),
+        unit: 'cm',
+        scale: 0.1,
+        decimals: 1,
+        color: '#8a4e12',
+        bounds: readings => [0, Math.ceil(Math.max(25, ...readings) / 25) * 25]
+      }
+    ];
+    const telemetryHistory = [];
+    const plotWindowMs = 30000;
+
+    function recordTelemetry(telemetry) {
+      const now = performance.now();
+      const sample = { time: now };
+
+      for (const { key, readout, unit, scale = 1, decimals = 2 } of telemetryPlots) {
+        const value = telemetry?.[key];
+        const displayValue = Number.isFinite(value) ? value * scale : null;
+        sample[key] = displayValue;
+        readout.textContent = displayValue === null ? '—' : `${displayValue.toFixed(decimals)} ${unit}`;
+      }
+
+      telemetryHistory.push(sample);
+      while (telemetryHistory[0].time < now - plotWindowMs) {
+        telemetryHistory.shift();
+      }
+
+      for (const plot of telemetryPlots) drawTelemetryPlot(plot, now);
+    }
+
+    function drawTelemetryPlot(plot, now) {
+      const { canvas, key, unit, color, bounds } = plot;
+      const plotContext = canvas.getContext('2d');
+      if (!plotContext) return;
+
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const pixelRatio = window.devicePixelRatio || 1;
+      const pixelWidth = Math.round(width * pixelRatio);
+      const pixelHeight = Math.round(height * pixelRatio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+
+      const left = 50;
+      const right = width - 10;
+      const top = 9;
+      const bottom = height - 21;
+      if (right <= left || bottom <= top) return;
+
+      const oldestTime = now - plotWindowMs;
+      const readings = telemetryHistory.map(sample => sample[key]).filter(Number.isFinite);
+      const [min, max] = bounds(readings);
+      const xAt = time => left + (time - oldestTime) / plotWindowMs * (right - left);
+      const yAt = value => bottom - (value - min) / (max - min) * (bottom - top);
+
+      plotContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      plotContext.clearRect(0, 0, width, height);
+      plotContext.font = '11px system-ui, sans-serif';
+      plotContext.fillStyle = '#465c66';
+      plotContext.strokeStyle = '#d5e0e4';
+      plotContext.lineWidth = 1;
+      plotContext.textAlign = 'right';
+      plotContext.textBaseline = 'middle';
+
+      plotContext.beginPath();
+      for (const value of [min, (min + max) / 2, max]) {
+        const y = yAt(value);
+        plotContext.moveTo(left, y);
+        plotContext.lineTo(right, y);
+        plotContext.fillText(`${value} ${unit}`, left - 5, y);
+      }
+      plotContext.stroke();
+
+      plotContext.textAlign = 'left';
+      plotContext.fillText('−30 s', left, bottom + 13);
+      if (right - left >= 120) {
+        plotContext.textAlign = 'center';
+        plotContext.fillText('−15 s', (left + right) / 2, bottom + 13);
+      }
+      plotContext.textAlign = 'right';
+      plotContext.fillText('Now', right, bottom + 13);
+
+      plotContext.strokeStyle = color;
+      plotContext.lineWidth = 2;
+      plotContext.beginPath();
+      let previousTime = null;
+
+      for (const sample of telemetryHistory) {
+        const value = sample[key];
+        if (value === null) {
+          previousTime = null;
+          continue;
+        }
+
+        const x = xAt(sample.time);
+        const y = yAt(value);
+        if (previousTime === null || sample.time - previousTime > 1000) {
+          plotContext.moveTo(x, y);
+        } else {
+          plotContext.lineTo(x, y);
+        }
+        previousTime = sample.time;
+      }
+
+      plotContext.stroke();
+
+      const latestSample = telemetryHistory[telemetryHistory.length - 1];
+      if (latestSample[key] !== null) {
+        plotContext.fillStyle = color;
+        plotContext.beginPath();
+        plotContext.arc(xAt(latestSample.time), yAt(latestSample[key]), 3, 0, Math.PI * 2);
+        plotContext.fill();
+      }
+    }
+
+    async function updateTelemetry() {
+      const request = new AbortController();
+      const timeout = setTimeout(() => request.abort(), 1000);
+      let telemetry = null;
+
+      try {
+        const response = await fetch('/telemetry', {
+          cache: 'no-store',
+          signal: request.signal
+        });
+
+        if (!response.ok) throw new Error(`Telemetry request failed (${response.status})`);
+
+        telemetry = await response.json();
+      } catch {
+        telemetry = null;
+      } finally {
+        clearTimeout(timeout);
+        setTimeout(updateTelemetry, 100);
+      }
+
+      recordTelemetry(telemetry);
+    }
+
+    updateTelemetry();
   </script>
 </body>
 </html>

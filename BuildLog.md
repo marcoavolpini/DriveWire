@@ -453,3 +453,14 @@ Here’s the “finished” laptop dashboard for now. I might still add a couple
   <img src="Images/FinishedDashboardLaptop.png" width="960" alt="DriveWire laptop dashboard with Boost armed, forward-right active, and live motor PWM, battery, distance, and temperature telemetry">
 </p>
 
+
+# December 9
+New wheels and motors. 
+
+
+# December 16
+Started working on SolidWorks design for the battery enclosure. I measured holes in the chassis and created a cradle with a sliding clamp that I plan on 3D printing and using to secure the battery pack. 
+
+<p align="center">
+  <img src="Images/basic_battery_assembly.png" width="960" alt="Work-In-Progress SolidWorks battery enclosure CAD with sliding clamp in place (SolidWorks Assembly file screenshot)">
+</p>

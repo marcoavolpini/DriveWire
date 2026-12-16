@@ -462,5 +462,5 @@ New wheels and motors.
 Started working on SolidWorks design for the battery enclosure. I measured holes in the chassis and created a cradle with a sliding clamp that I plan on 3D printing and using to secure the battery pack. 
 
 <p align="center">
-  <img src="Images/basic_battery_assembly.png" width="960" alt="Work-In-Progress SolidWorks battery enclosure CAD with sliding clamp in place (SolidWorks Assembly file screenshot)">
+  <img src="Images/basic_battery_assembly.png" width="700" alt="Work-In-Progress SolidWorks battery enclosure CAD with sliding clamp in place (SolidWorks Assembly file screenshot)">
 </p>
